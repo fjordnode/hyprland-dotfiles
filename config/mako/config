@@ -1,0 +1,12 @@
+default-timeout=5000
+font=JetBrainsMono Nerd Font 11
+border-radius=8
+border-size=2
+padding=10
+margin=10
+width=350
+max-visible=3
+layer=overlay
+anchor=top-right
+on-button-left=exec hyprctl dispatch focuswindow "pid:$id" 2>/dev/null; dismiss
+on-button-right=dismiss

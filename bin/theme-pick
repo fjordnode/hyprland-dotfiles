@@ -1,0 +1,3 @@
+#!/bin/bash
+# Interactive theme picker — launches Walker themes menu with image previews
+exec walker -m menus:themes --width 800 --minheight 400

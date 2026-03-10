@@ -1,0 +1,43 @@
+#!/bin/bash
+# Lightweight theme preview — swaps wallpaper + terminal colors without full apply
+# Used by walker theme picker for live preview (Ctrl+P)
+
+THEME_NAME="${1:-}"
+[[ -z "$THEME_NAME" ]] && exit 1
+
+DOTFILES_DIR="${DOTFILES_DIR:-$HOME/.local/share/dotfiles}"
+THEMES_DIR="$DOTFILES_DIR/themes"
+USER_THEMES_DIR="$HOME/.config/themes/custom"
+
+# Find theme directory
+THEME_DIR=""
+[[ -d "$USER_THEMES_DIR/$THEME_NAME" ]] && THEME_DIR="$USER_THEMES_DIR/$THEME_NAME"
+[[ -z "$THEME_DIR" && -d "$THEMES_DIR/$THEME_NAME" ]] && THEME_DIR="$THEMES_DIR/$THEME_NAME"
+[[ -z "$THEME_DIR" ]] && exit 1
+
+# Swap wallpaper
+BG=$(find "$THEME_DIR/backgrounds" -maxdepth 1 -type f 2>/dev/null | sort | head -1)
+[[ -n "$BG" ]] && swww img "$BG" --transition-type fade --transition-duration 0.3 &
+
+# Generate kitty colors from theme's colors.toml and apply to running instances
+COLORS="$THEME_DIR/colors.toml"
+TPL="$DOTFILES_DIR/templates/kitty.conf.tpl"
+if [[ -f "$COLORS" && -f "$TPL" ]] && pgrep -x kitty >/dev/null; then
+  sed_args=()
+  while IFS='=' read -r key value; do
+    key="${key//[\"\' ]/}"
+    [[ $key && $key != \#* ]] || continue
+    value="${value#*[\"\']}"
+    value="${value%%[\"\']*}"
+    sed_args+=(-e "s|{{ $key }}|$value|g")
+  done <"$COLORS"
+
+  tmpfile=$(mktemp)
+  sed "${sed_args[@]}" "$TPL" >"$tmpfile"
+  for sock in /tmp/kitty-*; do
+    kitty @ --to "unix:$sock" set-colors --all "$tmpfile" 2>/dev/null || true
+  done
+  rm -f "$tmpfile"
+fi
+
+wait 2>/dev/null || true
